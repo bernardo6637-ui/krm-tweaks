@@ -27,7 +27,11 @@ before(async () => {
   const r = await call('POST', '/api/auth/login', { username: 'krm', password: ADMIN_PW, hwid: HW_A });
   adminToken = r.data.token;
 });
-after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  server.close();
+  try { db.close(); } catch {}   // no Windows, um arquivo aberto não pode ser apagado
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {}
+});
 
 test('admin inicial entra e a senha nunca fica em texto puro no banco', async () => {
   assert.ok(adminToken);
